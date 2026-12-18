@@ -1,24 +1,31 @@
 """Вьюсеты для API Yatube."""
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from posts.models import Post, Comment, Group
+from posts.models import Post, Group
 
-from .permissions import IsAuthorOrReadOnly
+from .permissions import IsAuthenticatedAuthorOrReadOnly
 from .serializers import PostSerializer, CommentSerializer, GroupSerializer
 
 
-class PostViewSet(viewsets.ModelViewSet):
+class AuthorOrReadOnlyViewSet(viewsets.ModelViewSet):
+    """Базовый вьюсет с проверкой прав автора."""
+
+    permission_classes = (IsAuthenticatedAuthorOrReadOnly,)
+
+
+class PostViewSet(AuthorOrReadOnlyViewSet):
     """CRUD для постов.
 
     Автор поста определяется из request.user при создании.
     Изменять и удалять пост может только его автор.
     """
+
     queryset = Post.objects.all()
     serializer_class = PostSerializer
-    permission_classes = [IsAuthenticated, IsAuthorOrReadOnly]
 
     def perform_create(self, serializer):
         """Сохраняет новый пост, назначая автором текущего пользователя.
@@ -26,42 +33,49 @@ class PostViewSet(viewsets.ModelViewSet):
         Args:
             serializer: Валидированный сериализатор поста.
         """
+
         serializer.save(author=self.request.user)
 
 
-class CommentViewSet(viewsets.ModelViewSet):
+class CommentViewSet(AuthorOrReadOnlyViewSet):
     """CRUD для комментариев к посту.
 
     Комментарии фильтруются по post_id, переданному в URL.
     Автор комментария определяется из request.user при создании.
     Изменять и удалять комментарий может только его автор.
     """
+
     serializer_class = CommentSerializer
-    permission_classes = [IsAuthenticated, IsAuthorOrReadOnly]
+
+    def _get_post(self):
+        """Возвращает пост по post_id из URL.
+
+        Raises:
+            Http404: Если post_id не передан или пост не найден.
+        """
+
+        post_id = self.kwargs.get('post_id')
+        if post_id is None:
+            raise Http404('post_id не передан в URL')
+        return get_object_or_404(Post, pk=post_id)
 
     def get_queryset(self):
         """Возвращает комментарии к посту из URL.
 
         Returns:
             QuerySet: Комментарии, относящиеся к посту с post_id.
-
-        Raises:
-            Http404: Если пост с указанным post_id не найден.
         """
-        post = get_object_or_404(Post, pk=self.kwargs['post_id'])
-        return Comment.objects.filter(post=post)
+
+        return self._get_post().comments.all()
 
     def perform_create(self, serializer):
         """Сохраняет новый комментарий с автором и постом из запроса.
 
         Args:
             serializer: Валидированный сериализатор комментария.
-
-        Raises:
-            Http404: Если пост с указанным post_id не найден.
         """
-        post = get_object_or_404(Post, pk=self.kwargs['post_id'])
-        serializer.save(author=self.request.user, post=post)
+
+        serializer.save(author=self.request.user, post=self._get_post())
 
 
 class GroupViewSet(viewsets.ReadOnlyModelViewSet):
@@ -69,5 +83,7 @@ class GroupViewSet(viewsets.ReadOnlyModelViewSet):
 
     Группы доступны только аутентифицированным пользователям.
     """
+
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
+    permission_classes = (IsAuthenticated,)
