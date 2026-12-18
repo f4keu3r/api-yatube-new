@@ -6,24 +6,31 @@ from rest_framework.routers import DefaultRouter
 
 from .views import CommentViewSet, GroupViewSet, PostViewSet
 
-router = DefaultRouter()
-router.register(
+
+API_VERSION = 'v1'
+
+router_v1 = DefaultRouter()
+router_v1.register(
     r'posts',
     PostViewSet,
     basename='posts'
 )
-router.register(
+router_v1.register(
     r'groups',
     GroupViewSet,
     basename='groups'
 )
-router.register(
-    r'posts/(?P<post_id>[^/.]+)/comments',
+router_v1.register(
+    r'posts/(?P<post_id>[0-9]+)/comments',
     CommentViewSet,
     basename='comments'
 )
 
+v1_urlpatterns = [
+    path('api-token-auth/', auth_views.obtain_auth_token),
+    path('', include(router_v1.urls)),
+]
+
 urlpatterns = [
-    path('v1/api-token-auth/', auth_views.obtain_auth_token),
-    path('v1/', include(router.urls)),
+    path(f'{API_VERSION}/', include(v1_urlpatterns)),
 ]
