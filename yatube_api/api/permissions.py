@@ -1,16 +1,18 @@
 """Права доступа для API Yatube."""
 
 from rest_framework import permissions
+from rest_framework.permissions import IsAuthenticated
 
 
-class IsAuthorOrReadOnly(permissions.BasePermission):
+class IsAuthenticatedAuthorOrReadOnly(IsAuthenticated):
     """Разрешает изменять и удалять объект только его автору.
 
     Безопасные методы (GET, HEAD, OPTIONS) доступны всем
     аутентифицированным пользователям. Изменение и удаление
     разрешены только автору объекта.
     """
-    def has_object_permission(self, request, view, obj):
+
+    def has_object_permission(self, request, view, instance):
         """Проверяет права на доступ к конкретному объекту.
 
         Args:
@@ -21,6 +23,8 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
         Returns:
             bool: True, если доступ разрешён, иначе False.
         """
-        if request.method in permissions.SAFE_METHODS:
-            return True
-        return obj.author == request.user
+
+        return (
+            request.method in permissions.SAFE_METHODS
+            or instance.author == request.user
+        )
