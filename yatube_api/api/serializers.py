@@ -5,12 +5,26 @@ from rest_framework import serializers
 from posts.models import Comment, Group, Post
 
 
-class PostSerializer(serializers.ModelSerializer):
+class AuthorSerializer(serializers.ModelSerializer):
+    """Базовый сериализатор с полем author.
+
+    Поле author доступно только для чтения и возвращает username автора.
+    """
+
+    author = serializers.SlugRelatedField(
+        slug_field='username',
+        read_only=True,
+    )
+
+    class Meta:
+        abstrtact = True
+
+
+class PostSerializer(AuthorSerializer):
     """Сериализатор для модели Post.
 
     Поле author доступно только для чтения и возвращает username автора.
     """
-    author = serializers.StringRelatedField(read_only=True)
 
     class Meta:
         model = Post
@@ -18,19 +32,18 @@ class PostSerializer(serializers.ModelSerializer):
             'id', 'author', 'text', 'image', 'group', 'pub_date')
 
 
-class CommentSerializer(serializers.ModelSerializer):
+class CommentSerializer(AuthorSerializer):
     """Сериализатор для модели Comment.
 
     Поля author и post доступны только для чтения: автор берётся
     из request.user, пост — из URL.
     """
-    author = serializers.StringRelatedField(read_only=True)
-    post = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Comment
         fields = (
             'id', 'author', 'text', 'post', 'created')
+        read_only_fields = ('post',)
 
 
 class GroupSerializer(serializers.ModelSerializer):
@@ -38,5 +51,6 @@ class GroupSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Group
-        fields = (
-            'id', 'title', 'slug', 'description')
+        # fields = (
+        #     'id', 'title', 'slug', 'description')  # по учебнику - правильнее
+        fields = '__all__'
