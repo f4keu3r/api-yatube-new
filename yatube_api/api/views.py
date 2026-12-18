@@ -2,13 +2,14 @@
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from posts.models import Post, Group
+from posts.models import Group, Post
 
 from .permissions import IsAuthenticatedAuthorOrReadOnly
-from .serializers import PostSerializer, CommentSerializer, GroupSerializer
+from .serializers import CommentSerializer, GroupSerializer, PostSerializer
 
 
 class AuthorOrReadOnlyViewSet(viewsets.ModelViewSet):
