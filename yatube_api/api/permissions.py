@@ -23,7 +23,6 @@ class IsAuthenticatedAuthorOrReadOnly(IsAuthenticated):
         Returns:
             bool: True, если доступ разрешён, иначе False.
         """
-
         return (
             request.method in permissions.SAFE_METHODS
             or instance.author == request.user

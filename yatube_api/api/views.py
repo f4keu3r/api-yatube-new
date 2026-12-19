@@ -34,7 +34,6 @@ class PostViewSet(AuthorOrReadOnlyViewSet):
         Args:
             serializer: Валидированный сериализатор поста.
         """
-
         serializer.save(author=self.request.user)
 
 
@@ -87,4 +86,3 @@ class GroupViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
-    permission_classes = (IsAuthenticated,)
