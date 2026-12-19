@@ -28,6 +28,7 @@ class PostSerializer(AuthorSerializer):
 
     class Meta:
         model = Post
+        # fields = '__all__'  # Можно так
         fields = (
             'id', 'author', 'text', 'image', 'group', 'pub_date')
 

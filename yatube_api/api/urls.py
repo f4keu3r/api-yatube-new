@@ -25,6 +25,11 @@ router_v1.register(
     CommentViewSet,
     basename='comments'
 )
+# router_v1.register(
+#     r'posts/(?P<post_id>\d+)/comments',
+#     CommentViewSet,
+#     basename='comments'
+# )  # Можно так, но семантически получится шире
 
 v1_urlpatterns = [
     path('api-token-auth/', auth_views.obtain_auth_token),
